@@ -3,13 +3,20 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
 
+# Node to inspect in RViz. '': ARUSSim as usual. 'slam': RViz with the SLAM layers
+# (config/arussim_slam_rviz_config.rviz) and slam_visualization, from DRIVERLESS2
+kNode = ''
+
 
 def generate_launch_description():    
     
+    if kNode not in ('', 'slam'):
+        raise ValueError(f"Unknown kNode '{kNode}', options: '' or 'slam'")
+
     rviz_config_file = os.path.join(
         get_package_share_directory('arussim'),
         'config',
-        'arussim_rviz_config.rviz'
+        'arussim_slam_rviz_config.rviz' if kNode == 'slam' else 'arussim_rviz_config.rviz'
     )
     
     return LaunchDescription([
@@ -29,7 +36,26 @@ def generate_launch_description():
         create_node(pkg='arussim',
                     exec='supervisor_exec',
                     config='supervisor_config.yaml')
-    ])
+    ] + visualization_nodes(kNode))
+
+
+def visualization_nodes(node):
+    """
+    @brief Nodes to inspect one node in RViz.
+    @param node kNode: '' or 'slam'.
+    @return slam_visualization for 'slam', none for ''.
+    """
+    if node == '':
+        return []
+    config_file = os.path.join(get_package_share_directory('visualization'),
+                               'config', 'slam_visualization_config.yaml')
+    return [
+        Node(package='visualization',
+             executable='slam_visualization_exec',
+             name='slam_visualization',
+             output='screen',
+             parameters=[config_file]),
+    ]
    
 
 def create_node(pkg, config=None, exec=None, params=[]): 
