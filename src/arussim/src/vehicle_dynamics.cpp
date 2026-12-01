@@ -241,6 +241,8 @@ void VehicleDynamics::integrate_dynamics(){
     delta_ += delta_v_ * dt_ + 0.5 * delta_acc_ * dt_ * dt_;
     delta_ = std::clamp(delta_, -kSteeringMax, kSteeringMax);
     delta_v_ += delta_acc_ * dt_;
+    delta_v_ = std::clamp(delta_v_, -kSteeringVMax, kSteeringVMax);
+
 
     if(vx_ < 0){
         vx_ = 0;
