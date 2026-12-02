@@ -13,6 +13,7 @@
 #include <tf2/LinearMath/Matrix3x3.h>
 #include <sensor_msgs/msg/imu.hpp>
 #include "arussim_msgs/msg/four_wheel_drive.hpp"
+#include "arussim/car_parameters.hpp"
 #include "std_msgs/msg/float32.hpp"
 #include <array>
 #include <map>

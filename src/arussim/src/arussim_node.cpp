@@ -4,7 +4,6 @@
  */
 
 #include "arussim/arussim_node.hpp"
-#include "arussim/car_parameters.hpp"
 #include <cstdlib>
 #include <csignal>
 #include <filesystem>

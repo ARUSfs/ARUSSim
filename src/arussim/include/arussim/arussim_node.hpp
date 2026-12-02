@@ -44,6 +44,7 @@
 
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include "arussim/sensors.hpp"
+#include "arussim/car_parameters.hpp"
 #include <random>
 #include <nlohmann/json.hpp>
 #include "std_msgs/msg/string.hpp"

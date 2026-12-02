@@ -7,7 +7,6 @@
  * 
  */
 #include "arussim/sensors.hpp"
-#include "arussim/car_parameters.hpp"
 #include <cerrno>
 #include <cstring>
 #include <unistd.h>
