@@ -205,13 +205,6 @@ Sensors::Sensors() : Node("sensors")
             {"extensometer", {0, 15, true, 0.0000365, -0.542}}
             }, Sensors::CanBus::kCan0
         },
-        {0x123, 6, {
-            {"fl_inv_speed", {0, 31, true, 0.01, 0.0}}, // Front Left inverter
-            {"fr_inv_speed", {32, 63, true, 0.01, 0.0}}, // Front Right inverter
-            {"rl_inv_speed", {64, 95, true, 0.01, 0.0}}, // Rear Left inverter
-            {"rr_inv_speed", {96, 127, true, 0.01, 0.0}}, // Rear Right inverter
-            }, Sensors::CanBus::kCan2
-        },
         // AMK inverters actual values: motor speed (raw x0.0001 = rpm) and
         // motor torque (raw x0.0098 = Nm). Control-RaspPi reads them on can1.
         {0x102, 8, { // Motor 0: Front Left
@@ -434,15 +427,6 @@ void Sensors::inverter_timer()
     // Publish the torque message
     torque_pub_->publish(torque_msg);
     
-    //Send Inverter CAN frames
-    std::map<std::string,double> values = {
-    {"fl_inv_speed", motor_speed_msg.front_left},
-    {"fr_inv_speed", motor_speed_msg.front_right},
-    {"rl_inv_speed", motor_speed_msg.rear_left},
-    {"rr_inv_speed", motor_speed_msg.rear_right},
-    {"enable_amk_status_byte1", 96.0}
-    };
-
     // AMK actual values per motor (0 = FL, 1 = FR, 2 = RL, 3 = RR), read by Control-RaspPi on can1
     const std::array<std::pair<uint32_t, std::map<std::string,double>>, 4> amk_values = {{
         {0x102, {{"motor_speed", motor_speed_msg.front_left},  {"motor_torque", torque_msg.front_left}}},
@@ -452,9 +436,6 @@ void Sensors::inverter_timer()
     }};
 
     for (auto &frame : frames) {
-        if (frame.id == 0x123) {
-            send_can_frame(frame, values);
-        }
         for (const auto &amk : amk_values) {
             if (frame.id == amk.first) {
                 send_can_frame(frame, amk.second);
