@@ -307,15 +307,33 @@ void VehicleDynamics::calculate_tire_loads(){
 }
 
 void VehicleDynamics::calculate_ackermann(){
-    double delta_in_ackermann = std::atan( kWheelBase * std::tan(delta_) / (kWheelBase - std::abs(std::tan(delta_)) * kTrackWidth));
+    // The fitted Ackermann curve gives both wheels from a reference angle: the outer one is
+    // kAckermann2 * ref and the inner one is ref plus kAckermann1 of what ideal Ackermann adds.
+    // delta_ is not that reference but the mean of both wheels (the bicycle model angle that the
+    // controller commands and the extensometer measures), so look for the reference whose mean is delta_
+    auto wheels = [this](double ref, double &inner, double &outer) {
+        double ideal_inner = std::atan(kWheelBase * std::tan(ref) / (kWheelBase - std::tan(ref) * kTrackWidth));
+        inner = kAckermann1 * (ideal_inner - ref) + ref;
+        outer = kAckermann2 * ref;
+    };
+
+    const double mean = std::abs(delta_);
+    double inner = 0.0, outer = 0.0;
+    double low = 0.0, high = 2.0 * mean;  // the mean of both wheels is close to ref, so ref is below 2 * mean
+    for (int i = 0; i < 30 && mean > 0.0; i++) {
+        double ref = 0.5 * (low + high);
+        wheels(ref, inner, outer);
+        if (0.5 * (inner + outer) < mean) low = ref; else high = ref;
+    }
+    wheels(0.5 * (low + high), inner, outer);
 
     // Positive delta turns left, so the inner wheel (the one that turns more) is the front left one
     if(delta_ >= 0){
-        delta_fl_ = kAckermann1 * (delta_in_ackermann - delta_) + delta_;
-        delta_fr_ = kAckermann2 * delta_;
+        delta_fl_ = inner;
+        delta_fr_ = outer;
     } else {
-        delta_fl_ = kAckermann2 * delta_;
-        delta_fr_ = kAckermann1 * (delta_in_ackermann - delta_) + delta_;
+        delta_fl_ = -inner;
+        delta_fr_ = -outer;
     }
 }
 
