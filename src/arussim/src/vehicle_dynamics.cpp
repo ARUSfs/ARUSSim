@@ -113,7 +113,7 @@ void VehicleDynamics::set_parameters(std::map<std::string, double>& params) {
     kCoefDelta = 501.3;
     kCoefV = 39.05;
     kCoefInput = 501.3;
-    kSteeringAMax = 5.83;
+    kSteeringAMax = 35.0;
     kSteeringVMax = 0.5202;
     kSteeringMax = 0.366519;
 
