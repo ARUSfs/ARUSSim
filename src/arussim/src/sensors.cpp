@@ -192,8 +192,9 @@ Sensors::Sensors() : Node("sensors")
             {"IMU/yaw_rate", {32, 47, true, 0.001, 0.0}}
             }, Sensors::CanBus::kCan2
         },
-        // IMU frames read by DRIVERLESS2 can_interface on can0 (see can.csv)
-        {0x542, 4, { // IMU accelerations (m/s^2 x0.01)
+        // IMU frames read by DRIVERLESS2 can_interface on can0 (see can.csv): 0x1B0 for the
+        // accelerations (the same frame as on can2) and 0x544 for the yaw rate
+        {0x1B0, 6, { // IMU accelerations (m/s^2 x0.01)
             {"IMU/ax", {0, 15, true, 0.01, 0.0}},
             {"IMU/ay", {16, 31, true, 0.01, 0.0}},
             }, Sensors::CanBus::kCan0
@@ -375,8 +376,7 @@ void Sensors::imu_timer()
     {"IMU/ay", msg_ay.data}, {"IMU/yaw_rate", msg_r.data} }; 
 
     for (auto &frame : frames) { 
-        if (frame.id == 0x1B0 || frame.id == 0x1B1 ||
-            frame.id == 0x542 || frame.id == 0x544)  {
+        if (frame.id == 0x1B0 || frame.id == 0x1B1 || frame.id == 0x544)  {
             send_can_frame(frame, values); 
         } 
         
