@@ -114,8 +114,8 @@ void VehicleDynamics::set_parameters(std::map<std::string, double>& params) {
     kCoefV = 39.05;
     kCoefInput = 501.3;
     kSteeringAMax = 5.83;
-    kSteeringVMax = 0.8029;
-    kSteeringMax = 0.4;
+    kSteeringVMax = 0.5202;
+    kSteeringMax = 0.366519;
 
     pac_param_.Fz0 = params["Fz0"];
 
