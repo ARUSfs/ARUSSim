@@ -56,7 +56,15 @@ Sensors::Sensors() : Node("sensors")
     // Declare AS PCB parameters
     this->declare_parameter<double>("as.as_frequency", 10.0);
 
+    // Simulated car, from simulator_config.yaml (the launch passes it to this node too)
+    this->declare_parameter<std::string>("simulation_car", "");
+
     // Get parameters
+    const std::string simulation_car = this->get_parameter("simulation_car").as_string();
+    const std::string car_csv = simulation_car + ".csv";
+    kSteeringRatio = arussim::get_required_parameter(
+        arussim::load_car_parameters(arussim::get_csv_path(car_csv), this->get_logger()), "dv_steering_ratio", car_csv);
+    RCLCPP_INFO(this->get_logger(), "DV steering ratio %.4f (%s)", kSteeringRatio, simulation_car.c_str());
     this->get_parameter("gss.noise_gss_ax", kNoiseGssAx);
     this->get_parameter("gss.noise_gss_ay", kNoiseGssAy);
     this->get_parameter("gss.noise_gss_r", kNoiseGssR);
@@ -184,8 +192,9 @@ Sensors::Sensors() : Node("sensors")
             {"IMU/yaw_rate", {32, 47, true, 0.001, 0.0}}
             }, Sensors::CanBus::kCan2
         },
-        // IMU frames read by DRIVERLESS2 can_interface on can0 (see can.csv)
-        {0x542, 4, { // IMU accelerations (m/s^2 x0.01)
+        // IMU frames read by DRIVERLESS2 can_interface on can0 (see can.csv): 0x1B0 for the
+        // accelerations (the same frame as on can2) and 0x544 for the yaw rate
+        {0x1B0, 6, { // IMU accelerations (m/s^2 x0.01)
             {"IMU/ax", {0, 15, true, 0.01, 0.0}},
             {"IMU/ay", {16, 31, true, 0.01, 0.0}},
             }, Sensors::CanBus::kCan0
@@ -206,13 +215,6 @@ Sensors::Sensors() : Node("sensors")
         {0x134, 2, { // Extensometer
             {"extensometer", {0, 15, true, 0.0000365, -0.542}}
             }, Sensors::CanBus::kCan0
-        },
-        {0x123, 6, {
-            {"fl_inv_speed", {0, 31, true, 0.01, 0.0}}, // Front Left inverter
-            {"fr_inv_speed", {32, 63, true, 0.01, 0.0}}, // Front Right inverter
-            {"rl_inv_speed", {64, 95, true, 0.01, 0.0}}, // Rear Left inverter
-            {"rr_inv_speed", {96, 127, true, 0.01, 0.0}}, // Rear Right inverter
-            }, Sensors::CanBus::kCan2
         },
         // AMK inverters actual values: motor speed (raw x0.0001 = rpm) and
         // motor torque (raw x0.0098 = Nm). Control-RaspPi reads them on can1.
@@ -374,8 +376,7 @@ void Sensors::imu_timer()
     {"IMU/ay", msg_ay.data}, {"IMU/yaw_rate", msg_r.data} }; 
 
     for (auto &frame : frames) { 
-        if (frame.id == 0x1B0 || frame.id == 0x1B1 ||
-            frame.id == 0x542 || frame.id == 0x544)  {
+        if (frame.id == 0x1B0 || frame.id == 0x1B1 || frame.id == 0x544)  {
             send_can_frame(frame, values); 
         } 
         
@@ -437,15 +438,6 @@ void Sensors::inverter_timer()
     // Publish the torque message
     torque_pub_->publish(torque_msg);
     
-    //Send Inverter CAN frames
-    std::map<std::string,double> values = {
-    {"fl_inv_speed", motor_speed_msg.front_left},
-    {"fr_inv_speed", motor_speed_msg.front_right},
-    {"rl_inv_speed", motor_speed_msg.rear_left},
-    {"rr_inv_speed", motor_speed_msg.rear_right},
-    {"enable_amk_status_byte1", 96.0}
-    };
-
     // AMK actual values per motor (0 = FL, 1 = FR, 2 = RL, 3 = RR), read by Control-RaspPi on can1
     const std::array<std::pair<uint32_t, std::map<std::string,double>>, 4> amk_values = {{
         {0x102, {{"motor_speed", motor_speed_msg.front_left},  {"motor_torque", torque_msg.front_left}}},
@@ -455,9 +447,6 @@ void Sensors::inverter_timer()
     }};
 
     for (auto &frame : frames) {
-        if (frame.id == 0x123) {
-            send_can_frame(frame, values);
-        }
         for (const auto &amk : amk_values) {
             if (frame.id == amk.first) {
                 send_can_frame(frame, amk.second);
@@ -575,6 +564,15 @@ void Sensors::send_can_frame(const CanFrame &frame, const std::map<std::string,d
     for (const auto &sig_pair : frame.signals) {
         const auto &topic = sig_pair.first;
         const auto &sig = sig_pair.second;
+
+        // A classic CAN frame only has 8 data bytes: skip signals that do not fit, otherwise they are
+        // written past canMsg_.data and corrupt the memory of the node
+        if (sig.bit_in < 0 || sig.bit_fin >= static_cast<int>(8 * sizeof(canMsg_.data))) {
+            RCLCPP_ERROR_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                "Signal '%s' of frame 0x%X (bits %d-%d) does not fit in 8 bytes, not sent",
+                topic.c_str(), frame.id, sig.bit_in, sig.bit_fin);
+            continue;
+        }
 
         int bit_len = sig.bit_fin - sig.bit_in + 1;
         int byte_len = (bit_len + 7) / 8;
