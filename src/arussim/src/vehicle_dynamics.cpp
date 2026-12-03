@@ -110,12 +110,12 @@ void VehicleDynamics::set_parameters(std::map<std::string, double>& params) {
     kStaticLoadFront = (1 - kMassDistributionRear) * kMass * kG / 2;
     kStaticLoadRear = kMassDistributionRear * kMass * kG / 2;
 
-    kCoefDelta = 4361.0;
-    kCoefV = 553.8;
-    kCoefInput = 4335.0;
-    kSteeringAMax = 150000000000000000000.0;
-    kSteeringVMax = 13000000000000000000000.0;
-    kSteeringMax = 0.366519;
+    kCoefDelta = 501.3;
+    kCoefV = 39.05;
+    kCoefInput = 501.3;
+    kSteeringAMax = 5.83;
+    kSteeringVMax = 0.8029;
+    kSteeringMax = 0.4;
 
     pac_param_.Fz0 = params["Fz0"];
 
@@ -241,6 +241,8 @@ void VehicleDynamics::integrate_dynamics(){
     delta_ += delta_v_ * dt_ + 0.5 * delta_acc_ * dt_ * dt_;
     delta_ = std::clamp(delta_, -kSteeringMax, kSteeringMax);
     delta_v_ += delta_acc_ * dt_;
+    delta_v_ = std::clamp(delta_v_, -kSteeringVMax, kSteeringVMax);
+
 
     if(vx_ < 0){
         vx_ = 0;
