@@ -308,15 +308,13 @@ void VehicleDynamics::calculate_tire_loads(){
 }
 
 void VehicleDynamics::calculate_ackermann(){
-    // delta_ is the bicycle model angle. Each wheel takes kAckermann of the ideal Ackermann
-    // correction (1: full Ackermann, 0: parallel steering)
-    double tan_delta = std::tan(delta_);
-    double k = kTrackWidth / (2.0 * kWheelBase);
-    double ackermann_fl = std::atan(tan_delta / (1.0 - k * tan_delta));
-    double ackermann_fr = std::atan(tan_delta / (1.0 + k * tan_delta));
-
-    delta_fl_ = delta_ + kAckermann * (ackermann_fl - delta_);
-    delta_fr_ = delta_ + kAckermann * (ackermann_fr - delta_);
+    // delta_ is the bicycle model angle. kAckermann scales the Ackermann term of each wheel:
+    // cot(delta_wheel) = cot(delta_) -+ kAckermann * T_F / (2 * WB) (1: full Ackermann, 0: parallel)
+    double k = kAckermann * kTrackWidth / 2.0;
+    double s = std::sin(delta_);
+    double c = std::cos(delta_);
+    delta_fl_ = std::atan2(kWheelBase * s, kWheelBase * c - k * s);
+    delta_fr_ = std::atan2(kWheelBase * s, kWheelBase * c + k * s);
 }
 
 void VehicleDynamics::calculate_tire_slip(){
