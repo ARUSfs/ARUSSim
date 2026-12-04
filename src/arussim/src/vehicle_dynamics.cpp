@@ -102,8 +102,7 @@ void VehicleDynamics::set_parameters(std::map<std::string, double>& params) {
     kHCogNsF = kTireDynRadius;
     kHCogNsR = kTireDynRadius;
 
-    kAckermann1 = 0.1175;
-    kAckermann2 = 0.9724;
+    kAckermann = params.at("k_ack");
 
     kRollingResistance = 100;
 
@@ -309,15 +308,13 @@ void VehicleDynamics::calculate_tire_loads(){
 }
 
 void VehicleDynamics::calculate_ackermann(){
-    double delta_in_ackermann = std::atan( kWheelBase * std::tan(delta_) / (kWheelBase - std::abs(std::tan(delta_)) * kTrackWidth));
-
-    if(delta_ <= 0){
-        delta_fl_ = kAckermann1 * (delta_in_ackermann - delta_) + delta_;
-        delta_fr_ = kAckermann2 * delta_;
-    } else {
-        delta_fl_ = kAckermann2 * delta_;
-        delta_fr_ = kAckermann1 * (delta_in_ackermann - delta_) + delta_;
-    }
+    // delta_ is the bicycle model angle. kAckermann scales the Ackermann term of each wheel:
+    // cot(delta_wheel) = cot(delta_) -+ kAckermann * T_F / (2 * WB) (1: full Ackermann, 0: parallel)
+    double k = kAckermann * kTrackWidth / 2.0;
+    double s = std::sin(delta_);
+    double c = std::cos(delta_);
+    delta_fl_ = std::atan2(kWheelBase * s, kWheelBase * c - k * s);
+    delta_fr_ = std::atan2(kWheelBase * s, kWheelBase * c + k * s);
 }
 
 void VehicleDynamics::calculate_tire_slip(){

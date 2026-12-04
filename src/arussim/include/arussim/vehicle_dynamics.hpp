@@ -99,8 +99,7 @@ class VehicleDynamics
         double kRollStiffnessR;
         double kRollStiffness;
 
-        double kAckermann1;
-        double kAckermann2;
+        double kAckermann;
 
         double kTireDynRadius;
         double kTireInertia_F;
