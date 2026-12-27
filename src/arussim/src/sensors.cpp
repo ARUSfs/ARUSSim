@@ -213,7 +213,7 @@ Sensors::Sensors() : Node("sensors")
             }, Sensors::CanBus::kCan2
         },
         {0x134, 2, { // Extensometer
-            {"extensometer", {0, 15, true, 0.0000773085, -0.6731132}}
+            {"extensometer", {0, 15, false, 0.00007617413, -0.6955}}
             }, Sensors::CanBus::kCan0
         },
         // AMK inverters actual values: motor speed (raw x0.0001 = rpm) and

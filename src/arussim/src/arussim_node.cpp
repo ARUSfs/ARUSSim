@@ -52,6 +52,7 @@ Simulator::Simulator() : Node("simulator")
     this->declare_parameter<double>("sensor.perception_delay_sigma", 0.3460);
     this->declare_parameter<bool>("csv_state", false);
     this->declare_parameter<bool>("csv_vehicle_dynamics", false);
+    this->declare_parameter<bool>("record_rosbag", false);
     this->declare_parameter<bool>("debug", false);
 
     this->get_parameter("track", kTrackName);
@@ -86,6 +87,7 @@ Simulator::Simulator() : Node("simulator")
     this->get_parameter("sensor.perception_delay_sigma", kDelaySigma);
     this->get_parameter("csv_state", kCSVState);
     this->get_parameter("csv_vehicle_dynamics", kCSVVehicleDynamics);
+    this->get_parameter("record_rosbag", kRecordRosbag);
     this->get_parameter("debug", kDebug);
 
     clock_ = std::make_shared<rclcpp::Clock>(RCL_SYSTEM_TIME);
@@ -784,8 +786,8 @@ void Simulator::on_fast_timer()
     // Update state and broadcast transform
     rclcpp::Time current_time = clock_->now();
 
-    // Record a rosbag while the AS status is Driving (0x03)
-    if (as_status_ == 0x03 && prev_as_status_ != 0x03)
+    // Record a rosbag while the AS status is Driving (0x03), if enabled
+    if (kRecordRosbag && as_status_ == 0x03 && prev_as_status_ != 0x03)
     {
         start_rosbag_recording();
     }

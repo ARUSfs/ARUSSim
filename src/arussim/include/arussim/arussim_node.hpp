@@ -160,6 +160,7 @@ class Simulator : public rclcpp::Node
     uint16_t prev_as_status_ = 0x02;
 
     // Rosbag recording of the current run
+    bool kRecordRosbag;
     pid_t rosbag_pid_ = -1;
 
     double saturation = 0.0;

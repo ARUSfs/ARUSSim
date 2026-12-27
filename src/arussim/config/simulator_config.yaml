@@ -8,6 +8,7 @@ arussim:
     use_gss: true
     csv_state: false               # bool   Save data to CSV file
     csv_vehicle_dynamics: false    # bool   Save data to CSV file
+    record_rosbag: false           # bool   Record a rosbag of every topic in ~/ARUS_logs/arussim while driving
 
     vehicle:
       COG_front_dist:     1.9     # m
