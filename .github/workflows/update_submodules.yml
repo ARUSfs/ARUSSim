@@ -1,0 +1,58 @@
+name: Update ART-Parameters
+
+# Moves the ART-Parameters submodule of main to the latest commit of its main branch 
+
+on:
+  schedule:
+    - cron: "17 4 * * *"  # every day at 04:17 UTC (GitHub may delay it)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-art-parameters
+
+jobs:
+  update-submodule:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout ARUSSim
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Checkout ART-Parameters
+        uses: actions/checkout@v4
+        with:
+          repository: ARUSfs/ART-Parameters
+          ref: main
+          ssh-key: ${{ secrets.ART_PARAMETERS_DEPLOY_KEY }}
+          path: art_parameters_latest
+          fetch-depth: 0  
+
+      - name: Update submodule
+        env:
+          SUBMODULE: src/arussim/resources/parameters
+        run: |
+          current=$(git rev-parse "HEAD:$SUBMODULE")
+          latest=$(git -C art_parameters_latest rev-parse HEAD)
+
+          if [ "$current" = "$latest" ]; then
+            echo "Already up to date ($latest)"
+            exit 0
+          fi
+
+          if ! git -C art_parameters_latest merge-base --is-ancestor "$current" "$latest"; then
+            echo "::error::$current is not in the history of ART-Parameters main, update it by hand"
+            exit 1
+          fi
+
+          git -C art_parameters_latest log --oneline "$current..$latest"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git update-index --cacheinfo "160000,$latest,$SUBMODULE"
+          git commit -m "chore: update ART-Parameters submodule to ${latest:0:7}"
+          git push origin HEAD:main
