@@ -1,17 +1,15 @@
-name: Update ART-Parameters
-
-# Moves the ART-Parameters submodule of main to the latest commit of its main branch 
+name: Update Submodules
 
 on:
   schedule:
-    - cron: "17 4 * * *"  # every day at 04:17 UTC (GitHub may delay it)
+    - cron: "17 4 * * *"  # every day at 04:17 UTC
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: update-art-parameters
+  group: update-submodules
 
 jobs:
   update-submodule:
@@ -22,6 +20,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
+          ssh-key: ${{ secrets.ARUSSIM_DEPLOY_KEY }}
 
       - name: Checkout ART-Parameters
         uses: actions/checkout@v4
